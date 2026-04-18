@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Real-Time Global Risk Management · Level 3 AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #03050a;
+    --bg-2: #07101b;
+    --bg-3: #0b1524;
+    --panel: rgba(10, 16, 28, 0.72);
+    --panel-strong: rgba(13, 20, 34, 0.86);
+    --border: rgba(116, 148, 255, 0.08);
+    --border-strong: rgba(116, 148, 255, 0.16);
+
+    --text: #eef3fb;
+    --text-dim: #9aa8c0;
+    --text-faint: #55657f;
+
+    --teal: #14ffc4;
+    --teal-soft: #10d7a6;
+    --cyan: #00d9ff;
+    --violet: #a855f7;
+    --gold: #fbbf24;
+    --alert: #ff4d4d;
+    --alert-soft: #ff7a5c;
+
+    --radius: 22px;
+    --radius-sm: 14px;
+
+    --shadow-panel: 0 20px 80px rgba(0,0,0,0.34);
+    --shadow-soft: 0 12px 40px rgba(0,0,0,0.22);
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    min-height: 100%;
+    overflow: hidden;
+    color: var(--text);
+    font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(20,255,196,0.07), transparent 28%),
+      radial-gradient(circle at 100% 100%, rgba(168,85,247,0.08), transparent 30%),
+      radial-gradient(circle at 50% 50%, rgba(0,217,255,0.03), transparent 36%),
+      linear-gradient(180deg, #05080f 0%, #02050a 100%);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(125, 160, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(125, 160, 255, 0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.86), transparent 88%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.02), transparent 12%, transparent 88%, rgba(255,255,255,0.012));
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .ambient {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .ambient .dot {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    opacity: 0.24;
+    box-shadow: 0 0 6px currentColor;
+    animation: floatDot linear infinite;
+  }
+
+  @keyframes floatDot {
+    from { transform: translateY(105vh) translateX(0); opacity: 0; }
+    12% { opacity: 0.36; }
+    88% { opacity: 0.3; }
+    to { transform: translateY(-8vh) translateX(24px); opacity: 0; }
+  }
+
+  .scene {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .glass {
+    background: linear-gradient(180deg, rgba(10,16,28,0.86), rgba(7,12,22,0.78));
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-panel), inset 0 1px 0 rgba(255,255,255,0.03);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 22px;
+    align-items: center;
+    padding: 18px 22px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255,77,77,0.08);
+    border: 1px solid rgba(255,77,77,0.28);
+    color: var(--alert);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--alert);
+    box-shadow: 0 0 12px var(--alert);
+    animation: pulseLive 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulseLive {
+    0%,100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.35; }
+  }
+
+  .title-block {
+    min-width: 0;
+  }
+
+  .eyebrow {
+    color: var(--text-faint);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .title-row h1 {
+    font-size: clamp(20px, 2vw, 32px);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .title-row h1 strong {
+    background: linear-gradient(90deg, var(--teal), var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 750;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 12px;
+    line-height: 1.55;
+    max-width: 760px;
+  }
+
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(90px, auto));
+    gap: 20px;
+    flex-shrink: 0;
+  }
+
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .meta-label {
+    color: var(--text-faint);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 800;
+  }
+
+  .meta-value {
+    font-size: 16px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    color: var(--teal);
+    text-shadow: 0 0 16px rgba(20,255,196,0.22);
+  }
+
+  .meta-value.violet {
+    color: var(--violet);
+    text-shadow: 0 0 16px rgba(168,85,247,0.22);
+  }
+
+  .meta-value.gold {
+    color: var(--gold);
+    text-shadow: 0 0 16px rgba(251,191,36,0.22);
+  }
+
+  .unit {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-left: 2px;
+    font-weight: 550;
+  }
+
+  .main {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(300px, 340px);
+    gap: 14px;
+  }
+
+  .panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 18px 16px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .panel-header .tag { color: var(--teal); font-size: 9px; }
+  .panel-header .tag.violet { color: var(--violet); }
+  .panel-header .tag.alert { color: var(--alert); }
+  .panel-header .count {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .feed {
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+  }
+
+  .feed::-webkit-scrollbar { display: none; }
+
+  .feed-item {
+    padding: 11px 12px 12px;
+    border-radius: 12px;
+    background: rgba(16,24,39,0.66);
+    border: 1px solid rgba(120,150,255,0.08);
+    border-left: 2px solid var(--teal);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.018);
+    animation: itemIn .45s cubic-bezier(.2,.8,.2,1);
+    transition: transform .2s ease, background .2s ease, opacity .35s ease;
+  }
+
+  .feed-item:hover {
+    transform: translateY(-1px);
+    background: rgba(18,28,45,0.74);
+  }
+
+  .feed-item.sev-high {
+    border-left-color: var(--alert);
+    background: rgba(255,77,77,0.05);
+  }
+
+  .feed-item.sev-med {
+    border-left-color: var(--gold);
+  }
+
+  @keyframes itemIn {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .feed-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 9.5px;
+  }
+
+  .feed-tag {
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(20,255,196,0.08);
+    color: var(--teal);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+  }
+
+  .sev-high .feed-tag {
+    color: var(--alert);
+    background: rgba(255,77,77,0.1);
+  }
+
+  .sev-med .feed-tag {
+    color: var(--gold);
+    background: rgba(251,191,36,0.08);
+  }
+
+  .feed-city {
+    color: var(--text-dim);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .feed-time {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .feed-text {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .map-wrap {
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: calc(var(--radius) + 2px);
+    background:
+      radial-gradient(circle at 50% 50%, rgba(20,255,196,0.04), transparent 38%),
+      linear-gradient(180deg, rgba(10,16,28,0.95), rgba(6,10,18,0.95));
+  }
+
+  .map-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255,255,255,0.015), transparent 58%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .map-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.03), transparent 18%, transparent 82%, rgba(255,255,255,0.018));
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .world-map {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  .map-label,
+  .map-caption,
+  .map-legend,
+  .map-coords,
+  .mesh-explain,
+  .hero-callout {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .map-label {
+    top: 18px;
+    left: 20px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--text-faint);
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .map-label b {
+    color: var(--text-dim);
+    font-weight: 800;
+  }
+
+  .map-caption {
+    top: 40px;
+    left: 20px;
+    max-width: 330px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+
+  .hero-callout {
+    top: 24px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+    max-width: 330px;
+  }
+
+  .hero-card {
+    min-width: 92px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(12,18,30,0.62);
+    border: 1px solid rgba(120,150,255,0.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+
+  .hero-card .label {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .hero-card .value {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .hero-card .sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .mesh-explain {
+    left: 20px;
+    right: 20px;
+    bottom: 56px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mesh-step {
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: rgba(12,18,30,0.56);
+    border: 1px solid rgba(120,150,255,0.1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+
+  .mesh-step .step-tag {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-faint);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .mesh-step .step-title {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .mesh-step .step-copy {
+    display: block;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .map-coords {
+    left: 20px;
+    bottom: 18px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .map-legend {
+    right: 20px;
+    bottom: 18px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    color: var(--text-faint);
+  }
+
+  .map-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  #warning-banner {
+    position: absolute;
+    top: 98px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-18px);
+    z-index: 4;
+    max-width: calc(100% - 44px);
+    padding: 12px 18px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: rgba(255,77,77,0.12);
+    border: 1px solid rgba(255,77,77,0.6);
+    color: var(--alert);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    transition: opacity .3s ease, transform .3s ease;
+    box-shadow: 0 0 28px rgba(255,77,77,0.22), inset 0 0 20px rgba(255,77,77,0.05);
+    backdrop-filter: blur(8px);
+  }
+
+  #warning-banner.active {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .b-tag {
+    display: inline-block;
+    margin-right: 10px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: var(--alert);
+    color: var(--bg);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+  }
+
+  .map-dot { fill: rgba(120,150,200,0.24); }
+  .map-dot.land { fill: rgba(185,205,245,0.34); }
+
+  .city-base {
+    fill: rgba(20,255,196,0.18);
+  }
+
+  .city-ring {
+    fill: none;
+    stroke: rgba(20,255,196,0.55);
+    stroke-width: 0.45;
+  }
+
+  .city-dot {
+    fill: var(--teal);
+    filter: drop-shadow(0 0 4px var(--teal));
+  }
+
+  .market-halo {
+    fill: rgba(20,255,196,0.06);
+    animation: haloDrift 5s ease-in-out infinite;
+  }
+
+  @keyframes haloDrift {
+    0%,100% { opacity: 0.25; }
+    50% { opacity: 0.52; }
+  }
+
+  .mesh-line {
+    fill: none;
+    stroke: rgba(20,255,196,0.08);
+    stroke-width: 0.45;
+  }
+
+  .mesh-line.secondary {
+    stroke: rgba(0,217,255,0.06);
+  }
+
+  .pulse-ring {
+    fill: none;
+    stroke-width: 1.2;
+    animation: cityPulse 1.85s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+
+  .pulse-ring.high { stroke: var(--alert); }
+  .pulse-ring.med { stroke: var(--gold); }
+  .pulse-ring.low { stroke: var(--teal); }
+
+  @keyframes cityPulse {
+    0% { r: 3; opacity: 1; stroke-width: 1.4; }
+    100% { r: 40; opacity: 0; stroke-width: 0.2; }
+  }
+
+  .connection {
+    fill: none;
+    stroke-width: 0.62;
+    stroke-dasharray: 4 4;
+    opacity: 0;
+    animation: connFade 1.75s ease-out forwards;
+  }
+
+  .connection.high { stroke: var(--alert); }
+  .connection.med { stroke: var(--gold); }
+  .connection.low { stroke: var(--teal); }
+
+  @keyframes connFade {
+    0% { opacity: 0; stroke-dashoffset: 28; }
+    28% { opacity: 0.64; }
+    100% { opacity: 0; stroke-dashoffset: 0; }
+  }
+
+  .agent-trail {
+    fill: none;
+    stroke: rgba(20,255,196,0.18);
+    stroke-width: 0.4;
+  }
+
+  .data-particle {
+    filter: drop-shadow(0 0 7px currentColor);
+  }
+
+  .data-particle.high { fill: var(--alert); color: var(--alert); }
+  .data-particle.med { fill: var(--gold); color: var(--gold); }
+  .data-particle.low { fill: var(--teal); color: var(--teal); }
+
+  .cluster-node {
+    fill: rgba(255,255,255,0.92);
+    filter: drop-shadow(0 0 8px rgba(255,255,255,0.15));
+  }
+
+  .cluster-ring {
+    fill: none;
+    stroke: rgba(20,255,196,0.18);
+    stroke-width: 0.5;
+  }
+
+  .cluster-pulse {
+    fill: none;
+    stroke: rgba(20,255,196,0.28);
+    stroke-width: 0.8;
+    animation: clusterPulse 3s ease-out forwards;
+  }
+
+  @keyframes clusterPulse {
+    0% { r: 4; opacity: 0.7; }
+    100% { r: 18; opacity: 0; }
+  }
+
+  .hub-aura {
+    fill: url(#hubGradient);
+    animation: auraBreathe 4s ease-in-out infinite;
+  }
+
+  @keyframes auraBreathe {
+    0%,100% { opacity: 0.56; }
+    50% { opacity: 0.9; }
+  }
+
+  .hub-rotor {
+    fill: none;
+    stroke: rgba(20,255,196,0.25);
+    stroke-width: 0.7;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+
+  .hub-rotor.r1 { animation: rotate 24s linear infinite; }
+  .hub-rotor.r2 { animation: rotate 38s linear infinite reverse; }
+
+  @keyframes rotate {
+    to { transform: rotate(360deg); }
+  }
+
+  .hub-ring-outer {
+    fill: none;
+    stroke: var(--teal);
+    stroke-width: 0.9;
+    opacity: 0.62;
+  }
+
+  .hub-ring-inner {
+    fill: none;
+    stroke: var(--teal);
+    stroke-width: 1.25;
+    opacity: 0.92;
+  }
+
+  .hub-core {
+    fill: var(--teal);
+    opacity: 0.38;
+    filter: drop-shadow(0 0 20px var(--teal));
+    animation: hubPulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes hubPulse {
+    0%,100% { opacity: 0.35; }
+    50% { opacity: 0.7; }
+  }
+
+  .hub-center {
+    fill: white;
+    filter: drop-shadow(0 0 10px var(--teal));
+  }
+
+  .hub-burst {
+    fill: none;
+    stroke: var(--teal);
+    stroke-width: 1.5;
+    animation: hubBurst 0.95s ease-out forwards;
+  }
+
+  @keyframes hubBurst {
+    0% { r: 14; opacity: 0.8; stroke-width: 2; }
+    100% { r: 42; opacity: 0; stroke-width: 0.3; }
+  }
+
+  .hub-label {
+    fill: var(--text-dim);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    font-weight: 800;
+    text-anchor: middle;
+    font-family: inherit;
+  }
+
+  .hub-label.glow {
+    fill: var(--teal);
+    filter: drop-shadow(0 0 4px var(--teal));
+  }
+
+  .section + .section {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  .positions,
+  .warnings {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .positions { gap: 2px; }
+  .warnings { gap: 6px; }
+
+  .position {
+    display: grid;
+    grid-template-columns: 74px 1fr 58px;
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(120,150,255,0.05);
+  }
+
+  .position:last-child { border-bottom: none; }
+
+  .pos-name {
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .pos-value {
+    text-align: right;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    transition: color .25s ease;
+  }
+
+  .pos-value.flash-up {
+    color: var(--teal);
+    text-shadow: 0 0 8px rgba(20,255,196,0.5);
+  }
+
+  .pos-value.flash-down {
+    color: var(--alert-soft);
+    text-shadow: 0 0 8px rgba(255,122,92,0.5);
+  }
+
+  .pos-delta {
+    text-align: right;
+    font-size: 11px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pos-delta.up { color: var(--teal); }
+  .pos-delta.down { color: var(--alert-soft); }
+
+  .hedge {
+    margin-bottom: 12px;
+  }
+
+  .hedge:last-child { margin-bottom: 0; }
+
+  .hedge-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .hedge-head span:last-child {
+    color: var(--text);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hedge-bar {
+    position: relative;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(100,139,255,0.08);
+  }
+
+  .hedge-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--violet), var(--teal));
+    box-shadow: 0 0 10px rgba(20,255,196,0.4);
+    transition: width .6s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .warning {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(255,77,77,0.06);
+    border: 1px solid rgba(255,77,77,0.16);
+    border-left: 2px solid var(--alert);
+    animation: itemIn .45s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .warn-icon {
+    color: var(--alert);
+    font-size: 10px;
+    animation: pulseLive 1.6s ease-in-out infinite;
+  }
+
+  .warn-text {
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .warn-time {
+    color: var(--text-faint);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ticker {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+    border-radius: var(--radius);
+  }
+
+  .ticker::before {
+    content: "LIVE";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    background: var(--alert);
+    color: var(--bg);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 0.2em;
+    box-shadow: 4px 0 16px rgba(255,77,77,0.36);
+  }
+
+  .ticker::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 110px;
+    z-index: 2;
+    background: linear-gradient(90deg, transparent, rgba(5,8,14,0.95));
+    pointer-events: none;
+  }
+
+  .ticker-track {
+    display: flex;
+    gap: 36px;
+    white-space: nowrap;
+    padding-left: 84px;
+    animation: tickerScroll 72s linear infinite;
+  }
+
+  @keyframes tickerScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  .tick-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tick-item .up { color: var(--teal); }
+  .tick-item .down { color: var(--alert-soft); }
+  .tick-item .flat { color: var(--text-faint); }
+  .tick-item .sep { color: var(--text-faint); opacity: 0.5; }
+
+  @media (max-width: 1360px) {
+    .main {
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(280px, 320px);
+    }
+
+    .mesh-explain {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 1120px) {
+    body { overflow: auto; }
+
+    .scene {
+      min-height: 100vh;
+      height: auto;
+    }
+
+    .top-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .meta {
+      grid-template-columns: repeat(4, 1fr);
+      width: 100%;
+    }
+
+    .meta-item {
+      align-items: flex-start;
+    }
+
+    .main {
+      grid-template-columns: 1fr;
+      grid-template-rows: 250px minmax(520px, 64vh) auto;
+    }
+
+    .left-panel,
+    .right-panel {
+      min-height: 220px;
+    }
+
+    .map-wrap {
+      min-height: 520px;
+    }
+
+    .hero-callout {
+      top: auto;
+      bottom: 182px;
+      right: 20px;
+      max-width: 360px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .scene {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .top-bar,
+    .map-wrap,
+    .panel,
+    .ticker {
+      border-radius: 18px;
+    }
+
+    .top-bar {
+      padding: 16px;
+    }
+
+    .brand {
+      align-items: flex-start;
+    }
+
+    .title-row h1 {
+      font-size: 22px;
+    }
+
+    .subtitle {
+      max-width: none;
+    }
+
+    .meta {
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+    }
+
+    .hero-callout {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 212px;
+      top: auto;
+      max-width: none;
+    }
+
+    .hero-card {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mesh-explain {
+      left: 14px;
+      right: 14px;
+      bottom: 52px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .map-label {
+      top: 14px;
+      left: 14px;
+    }
+
+    .map-caption {
+      top: 36px;
+      left: 14px;
+      right: 14px;
+      max-width: none;
+      font-size: 11px;
+    }
+
+    .map-coords {
+      left: 14px;
+      bottom: 14px;
+      font-size: 9px;
+    }
+
+    .map-legend {
+      right: 14px;
+      bottom: 14px;
+      font-size: 9px;
+      gap: 10px;
+    }
+
+    #warning-banner {
+      top: 84px;
+      max-width: calc(100% - 24px);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .main {
+      grid-template-rows: 240px minmax(580px, 68vh) auto;
+    }
+
+    .map-wrap {
+      min-height: 580px;
+    }
+
+    .hero-callout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      bottom: 286px;
+    }
+
+    .mesh-explain {
+      grid-template-columns: 1fr;
+      bottom: 48px;
+    }
+
+    .ticker {
+      height: 38px;
+    }
+
+    .position {
+      grid-template-columns: 66px 1fr 52px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+
+<div class="scene">
+
+  <header class="top-bar glass">
+    <div class="brand">
+      <div class="live-indicator">
+        <span class="pulse-dot"></span>
+        LIVE
+      </div>
+
+      <div class="title-block">
+        <div class="eyebrow">Level 3 AI · Global Agent Mesh</div>
+        <div class="title-row">
+          <h1>Real-Time Global <strong>Risk Management</strong></h1>
+        </div>
+        <div class="subtitle">
+          Armies of agents monitor global news, events, commodities, rates, FX, credit, and market structure, then coordinate hedges, warnings, and position changes in real time.
+        </div>
+      </div>
+    </div>
+
+    <div class="meta">
+      <div class="meta-item">
+        <span class="meta-label">Agents Active</span>
+        <span class="meta-value" id="agent-count">1,247</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Events / Sec</span>
+        <span class="meta-value violet" id="eps-value">—</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Latency</span>
+        <span class="meta-value gold" id="latency-value">2.3<span class="unit">ms</span></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Coverage</span>
+        <span class="meta-value" id="coverage-value">78.6<span class="unit">%</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <aside class="panel glass left-panel">
+      <div class="panel-header">
+        <span class="tag">◆</span> Incoming Signals
+        <span class="count" id="signal-count">0 / sec</span>
+      </div>
+      <div class="feed" id="feed"></div>
+    </aside>
+
+    <section class="map-wrap glass">
+      <div class="map-label"><b>NET-01</b> &nbsp; GLOBAL SIGNAL INTAKE</div>
+
+      <div class="map-caption">
+        Thousands of distributed agents sense local conditions, cluster related risk, escalate material changes, and feed one coordinated decision engine.
+      </div>
+
+      <div class="hero-callout">
+        <div class="hero-card">
+          <span class="label">Markets</span>
+          <span class="value">18</span>
+          <span class="sub">regions linked live</span>
+        </div>
+        <div class="hero-card">
+          <span class="label">Clusters</span>
+          <span class="value" id="cluster-count">96</span>
+          <span class="sub">parallel watchers</span>
+        </div>
+        <div class="hero-card">
+          <span class="label">Actions</span>
+          <span class="value" id="action-count">214</span>
+          <span class="sub">hedges and warnings</span>
+        </div>
+      </div>
+
+      <svg class="world-map" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-label="Global risk mesh">
+        <defs>
+          <radialGradient id="hubGradient" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#14ffc4" stop-opacity="0.58" />
+            <stop offset="42%" stop-color="#14ffc4" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#14ffc4" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <g id="map-dots"></g>
+        <g id="mesh-lines"></g>
+        <g id="market-halos"></g>
+        <g id="cluster-network"></g>
+        <g id="connections"></g>
+        <g id="cities"></g>
+
+        <g id="hub">
+          <circle class="hub-aura" cx="500" cy="250" r="108"></circle>
+          <circle class="hub-rotor r1" cx="500" cy="250" r="62" stroke-dasharray="4 7"></circle>
+          <circle class="hub-rotor r2" cx="500" cy="250" r="46" stroke-dasharray="2 5"></circle>
+          <circle class="hub-ring-outer" cx="500" cy="250" r="25"></circle>
+          <circle class="hub-ring-inner" cx="500" cy="250" r="15"></circle>
+          <circle class="hub-core" cx="500" cy="250" r="11"></circle>
+          <circle class="hub-center" cx="500" cy="250" r="3.5"></circle>
+          <text class="hub-label glow" x="500" y="304">AI RISK ENGINE</text>
+          <text class="hub-label" x="500" y="318">◆ SWARM COORDINATION LAYER</text>
+        </g>
+
+        <g id="hub-bursts"></g>
+      </svg>
+
+      <div id="warning-banner"><span class="b-tag">ALERT</span><span id="warning-text"></span></div>
+
+      <div class="mesh-explain">
+        <div class="mesh-step">
+          <span class="step-tag">01</span>
+          <span class="step-title">Sense</span>
+          <span class="step-copy">Agents scan markets, macro, news, and regional volatility in parallel.</span>
+        </div>
+        <div class="mesh-step">
+          <span class="step-tag">02</span>
+          <span class="step-title">Cluster</span>
+          <span class="step-copy">Related signals are grouped into local risk clusters across the world.</span>
+        </div>
+        <div class="mesh-step">
+          <span class="step-tag">03</span>
+          <span class="step-title">Coordinate</span>
+          <span class="step-copy">The mesh routes material events to one shared intelligence layer.</span>
+        </div>
+        <div class="mesh-step">
+          <span class="step-tag">04</span>
+          <span class="step-title">Act</span>
+          <span class="step-copy">The system updates hedges, positions, alerts, and priorities in real time.</span>
+        </div>
+      </div>
+
+      <div class="map-coords">LAT 40.71° N · LON 74.00° W · UTC 12:47:23</div>
+
+      <div class="map-legend">
+        <span><i class="legend-dot" style="background:#14ffc4; box-shadow:0 0 8px #14ffc4;"></i> SIGNAL</span>
+        <span><i class="legend-dot" style="background:#fbbf24; box-shadow:0 0 8px #fbbf24;"></i> WATCH</span>
+        <span><i class="legend-dot" style="background:#ff4d4d; box-shadow:0 0 8px #ff4d4d;"></i> ALERT</span>
+      </div>
+    </section>
+
+    <aside class="panel glass right-panel">
+      <div class="section">
+        <div class="panel-header">
+          <span class="tag">◆</span> Live Positions
+          <span class="count">6 tracked</span>
+        </div>
+        <div class="positions" id="positions"></div>
+      </div>
+
+      <div class="section">
+        <div class="panel-header">
+          <span class="tag violet">◆</span> Active Hedges
+          <span class="count" id="hedge-count">4 active</span>
+        </div>
+        <div id="hedges"></div>
+      </div>
+
+      <div class="section">
+        <div class="panel-header">
+          <span class="tag alert">▲</span> Risk Escalations
+          <span class="count" id="warn-count">—</span>
+        </div>
+        <div class="warnings" id="warnings"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="ticker glass">
+    <div class="ticker-track" id="ticker"></div>
+  </footer>
+</div>
+
+<script>
+const CITIES = [
+  { id: 'NYC', name: 'New York',      x: 294, y: 177 },
+  { id: 'CHI', name: 'Chicago',       x: 257, y: 174 },
+  { id: 'SFO', name: 'San Francisco', x: 160, y: 185 },
+  { id: 'TOR', name: 'Toronto',       x: 278, y: 170 },
+  { id: 'LON', name: 'London',        x: 499, y: 147 },
+  { id: 'FRA', name: 'Frankfurt',     x: 524, y: 151 },
+  { id: 'ZUR', name: 'Zurich',        x: 521, y: 158 },
+  { id: 'PAR', name: 'Paris',         x: 506, y: 161 },
+  { id: 'MOS', name: 'Moscow',        x: 604, y: 135 },
+  { id: 'DXB', name: 'Dubai',         x: 654, y: 210 },
+  { id: 'MUM', name: 'Mumbai',        x: 702, y: 227 },
+  { id: 'SIN', name: 'Singapore',     x: 788, y: 276 },
+  { id: 'HKG', name: 'Hong Kong',     x: 817, y: 228 },
+  { id: 'SHA', name: 'Shanghai',      x: 837, y: 203 },
+  { id: 'SEO', name: 'Seoul',         x: 858, y: 183 },
+  { id: 'TOK', name: 'Tokyo',         x: 888, y: 191 },
+  { id: 'SYD', name: 'Sydney',        x: 920, y: 364 },
+  { id: 'SAO', name: 'São Paulo',     x: 370, y: 335 }
+];
+
+const HUB = { x: 500, y: 250 };
+
+const NEWS_ITEMS = [
+  { tag: 'FED',  text: 'Fed signals rate pause. EUR/USD volatility spike detected.', sev: 'high', city: 'NYC' },
+  { tag: 'OIL',  text: 'Brent crude surges 3.2% on supply disruption.', sev: 'med', city: 'DXB' },
+  { tag: 'ASIA', text: 'Nikkei closes +1.8% on stimulus hopes.', sev: 'low', city: 'TOK' },
+  { tag: 'ECB',  text: 'ECB inflation print beats expectation. 10bp repricing underway.', sev: 'med', city: 'FRA' },
+  { tag: 'GEO',  text: 'Shipping lane disruption flagged. Supply chain alert active.', sev: 'high', city: 'SIN' },
+  { tag: 'TECH', text: 'Semiconductor index rebalance triggered.', sev: 'med', city: 'HKG' },
+  { tag: 'FX',   text: 'Yen weakens past 155. Intervention watch activated.', sev: 'high', city: 'TOK' },
+  { tag: 'COM',  text: 'Copper futures up 1.4% on demand forecast.', sev: 'low', city: 'SHA' },
+  { tag: 'EQT',  text: 'Unusual options activity detected in SPX downside protection.', sev: 'med', city: 'CHI' },
+  { tag: 'BOND', text: 'UK gilt yields jump 12bp after weak auction result.', sev: 'high', city: 'LON' },
+  { tag: 'CRY',  text: 'BTC breaks $120K threshold on ETF inflows.', sev: 'low', city: 'NYC' },
+  { tag: 'CBK',  text: 'SNB surprise hold. CHF strength building rapidly.', sev: 'med', city: 'ZUR' },
+  { tag: 'ETF',  text: 'Large block trade rotates $45M into defensives.', sev: 'med', city: 'NYC' },
+  { tag: 'COM',  text: 'Gold breaks $2,450. Classic risk off signal.', sev: 'med', city: 'LON' },
+  { tag: 'EM',   text: 'BRL weakens 1.1%. Central bank intervention watch.', sev: 'med', city: 'SAO' },
+  { tag: 'CRD',  text: 'High yield credit spreads widening by 8bp.', sev: 'high', city: 'NYC' },
+  { tag: 'TECH', text: 'Semi guidance revision triggers sector rotation.', sev: 'high', city: 'SFO' },
+  { tag: 'BOND', text: 'JGB 10Y crosses 1.5% psychological threshold.', sev: 'high', city: 'TOK' },
+  { tag: 'OPEC', text: 'OPEC+ unscheduled meeting called. Supply uncertainty elevated.', sev: 'high', city: 'DXB' },
+  { tag: 'AUS',  text: 'RBA minutes reveal hawkish tilt.', sev: 'med', city: 'SYD' }
+];
+
+const POSITIONS = [
+  { id: 'eur', name: 'EUR/USD', value: 1.0847, base: 1.0847, prec: 4 },
+  { id: 'spy', name: 'S&P 500', value: 5847.22, base: 5847.22, prec: 2 },
+  { id: 'btc', name: 'BTC/USD', value: 119847, base: 119847, prec: 0 },
+  { id: 'oil', name: 'BRENT', value: 87.42, base: 87.42, prec: 2 },
+  { id: 'gld', name: 'GOLD', value: 2451.30, base: 2451.30, prec: 2 },
+  { id: 'jpy', name: 'USD/JPY', value: 154.82, base: 154.82, prec: 2 }
+];
+
+const HEDGES = [
+  { name: 'Index Put Ladder', cover: 73.4 },
+  { name: 'FX Basket Hedge', cover: 91.2 },
+  { name: 'Rates Flattener', cover: 65.8 },
+  { name: 'Credit IG CDX', cover: 84.1 }
+];
+
+const WARNING_TEXTS = [
+  'VaR threshold at 85%. Auto hedge deployed across 14 books.',
+  'Correlation breakdown between US tech and EM. Agents rebalancing.',
+  'Liquidity alert. EUR/CHF spreads widening beyond 2σ.',
+  'Flash crash pattern detected at Tokyo open. Isolating exposure.',
+  'Cross asset volatility spike. Gross exposure reduced 8%.',
+  'Geopolitical event flagged. Adjusting 12 position sizes.',
+  'Funding stress in short dated repo. Agents intervening.',
+  'Sovereign spread breakout. Developed market rotation in progress.'
+];
+
+const TICKER_ITEMS = [
+  { k: 'EUR/USD', v: '1.0847', d: 'up' },
+  { k: 'S&P 500', v: '5,847.22', d: 'up' },
+  { k: 'BRENT', v: '87.42', d: 'down' },
+  { k: 'GOLD', v: '2,451.30', d: 'up' },
+  { k: 'USD/JPY', v: '154.82', d: 'down' },
+  { k: 'BTC', v: '119,847', d: 'up' },
+  { k: 'VIX', v: '14.2', d: 'down' },
+  { k: 'DXY', v: '104.3', d: 'flat' },
+  { k: 'UST 10Y', v: '4.28%', d: 'up' },
+  { k: 'COVERAGE', v: '78.6%', d: 'up' },
+  { k: 'VaR 95%', v: '$2.3M', d: 'flat' },
+  { k: 'AGENTS', v: '1,247 online', d: 'up' },
+  { k: 'LATENCY', v: '2.3ms', d: 'flat' },
+  { k: 'COPPER', v: '4.28', d: 'up' },
+  { k: 'GBP/USD', v: '1.2684', d: 'down' }
+];
+
+const CLUSTERS = [];
+let signalsThisSecond = 0;
+let warnCounter = 0;
+let actionCounter = 214;
+
+function svgEl(tag) {
+  return document.createElementNS('http://www.w3.org/2000/svg', tag);
+}
+
+function drawMapDots() {
+  const g = document.getElementById('map-dots');
+  const regions = [
+    [130, 105, 210, 50, 0.42],
+    [145, 145, 170, 55, 0.48],
+    [170, 195, 130, 40, 0.38],
+    [220, 115, 90, 35, 0.45],
+    [220, 200, 60, 35, 0.35],
+    [300, 230, 80, 90, 0.45],
+    [320, 315, 55, 55, 0.42],
+    [475, 125, 90, 55, 0.55],
+    [465, 105, 60, 25, 0.4],
+    [490, 200, 110, 60, 0.4],
+    [510, 255, 95, 80, 0.42],
+    [555, 320, 40, 30, 0.35],
+    [615, 180, 75, 50, 0.4],
+    [560, 85, 280, 55, 0.4],
+    [630, 140, 200, 50, 0.4],
+    [790, 160, 90, 80, 0.48],
+    [835, 150, 65, 55, 0.5],
+    [660, 205, 75, 40, 0.45],
+    [745, 220, 70, 45, 0.42],
+    [780, 260, 55, 35, 0.38],
+    [830, 305, 95, 55, 0.45],
+    [875, 175, 30, 40, 0.5],
+    [470, 130, 20, 30, 0.5],
+    [395, 80, 75, 35, 0.28]
+  ];
+
+  regions.forEach(([x1, y1, w, h, density]) => {
+    const step = 7;
+    for (let x = x1; x < x1 + w; x += step) {
+      for (let y = y1; y < y1 + h; y += step) {
+        if (Math.random() < density) {
+          const c = svgEl('circle');
+          c.setAttribute('cx', x + (Math.random() - 0.5) * 3);
+          c.setAttribute('cy', y + (Math.random() - 0.5) * 3);
+          c.setAttribute('r', Math.random() < 0.15 ? 1.1 : 0.75);
+          c.setAttribute('class', 'map-dot land');
+          g.appendChild(c);
+        }
+      }
+    }
+  });
+}
+
+function drawCities() {
+  const g = document.getElementById('cities');
+  const halos = document.getElementById('market-halos');
+
+  CITIES.forEach(city => {
+    const halo = svgEl('circle');
+    halo.setAttribute('cx', city.x);
+    halo.setAttribute('cy', city.y);
+    halo.setAttribute('r', 16 + Math.random() * 10);
+    halo.setAttribute('class', 'market-halo');
+    halos.appendChild(halo);
+
+    const node = svgEl('g');
+    node.setAttribute('id', `city-${city.id}`);
+    node.innerHTML = `
+      <circle cx="${city.x}" cy="${city.y}" r="8.5" class="city-base"></circle>
+      <circle cx="${city.x}" cy="${city.y}" r="5.8" class="city-ring"></circle>
+      <circle cx="${city.x}" cy="${city.y}" r="2.3" class="city-dot"></circle>
+    `;
+    g.appendChild(node);
+  });
+}
+
+function drawMeshLines() {
+  const g = document.getElementById('mesh-lines');
+
+  const links = [];
+  for (let i = 0; i < CITIES.length; i++) {
+    for (let j = i + 1; j < CITIES.length; j++) {
+      const a = CITIES[i];
+      const b = CITIES[j];
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 180 || (Math.random() < 0.09 && d < 300)) {
+        links.push([a, b]);
+      }
+    }
+  }
+
+  links.forEach((pair, idx) => {
+    const [a, b] = pair;
+    const path = svgEl('path');
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+    const nx = -dy / len;
+    const ny = dx / len;
+    const curve = Math.min(18, len * 0.08) * (idx % 2 === 0 ? 1 : -1);
+    const cx = mx + nx * curve;
+    const cy = my + ny * curve;
+    path.setAttribute('d', `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`);
+    path.setAttribute('class', `mesh-line ${idx % 3 === 0 ? 'secondary' : ''}`);
+    g.appendChild(path);
+  });
+}
+
+function buildClusters() {
+  const clusterLayer = document.getElementById('cluster-network');
+
+  CITIES.forEach(city => {
+    const clusterCount = city.id === 'NYC' || city.id === 'LON' || city.id === 'TOK' ? 7 : 5;
+
+    for (let i = 0; i < clusterCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 16 + Math.random() * 22;
+      const x = city.x + Math.cos(angle) * dist;
+      const y = city.y + Math.sin(angle) * dist;
+
+      CLUSTERS.push({ cityId: city.id, x, y });
+
+      const line = svgEl('line');
+      line.setAttribute('x1', city.x);
+      line.setAttribute('y1', city.y);
+      line.setAttribute('x2', x);
+      line.setAttribute('y2', y);
+      line.setAttribute('class', 'agent-trail');
+      clusterLayer.appendChild(line);
+
+      const ring = svgEl('circle');
+      ring.setAttribute('cx', x);
+      ring.setAttribute('cy', y);
+      ring.setAttribute('r', 4.4);
+      ring.setAttribute('class', 'cluster-ring');
+      clusterLayer.appendChild(ring);
+
+      const dot = svgEl('circle');
+      dot.setAttribute('cx', x);
+      dot.setAttribute('cy', y);
+      dot.setAttribute('r', 1.4);
+      dot.setAttribute('class', 'cluster-node');
+      clusterLayer.appendChild(dot);
+    }
+  });
+
+  document.getElementById('cluster-count').textContent = CLUSTERS.length.toLocaleString();
+}
+
+function triggerClusterPulse(cityId) {
+  const layer = document.getElementById('cluster-network');
+  const local = CLUSTERS.filter(c => c.cityId === cityId);
+  if (!local.length) return;
+
+  const count = Math.min(3, local.length);
+  for (let i = 0; i < count; i++) {
+    const cluster = local[Math.floor(Math.random() * local.length)];
+    const pulse = svgEl('circle');
+    pulse.setAttribute('cx', cluster.x);
+    pulse.setAttribute('cy', cluster.y);
+    pulse.setAttribute('r', 4);
+    pulse.setAttribute('class', 'cluster-pulse');
+    layer.appendChild(pulse);
+    setTimeout(() => pulse.remove(), 3000);
+  }
+}
+
+function triggerSignal(cityId, severity) {
+  const city = CITIES.find(c => c.id === cityId);
+  if (!city) return;
+
+  const normalized = severity === 'med' ? 'med' : severity === 'high' ? 'high' : 'low';
+
+  triggerClusterPulse(cityId);
+
+  const citiesLayer = document.getElementById('cities');
+  const pulse = svgEl('circle');
+  pulse.setAttribute('cx', city.x);
+  pulse.setAttribute('cy', city.y);
+  pulse.setAttribute('r', 3);
+  pulse.setAttribute('class', `pulse-ring ${normalized}`);
+  citiesLayer.appendChild(pulse);
+  setTimeout(() => pulse.remove(), 1900);
+
+  const connLayer = document.getElementById('connections');
+
+  const path = svgEl('path');
+  const mx = (city.x + HUB.x) / 2;
+  const my = (city.y + HUB.y) / 2;
+  const dx = HUB.x - city.x;
+  const dy = HUB.y - city.y;
+  const len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+  const nx = -dy / len;
+  const ny = dx / len;
+  const curveAmt = Math.min(52, len * 0.16);
+  const cx = mx + nx * curveAmt;
+  const cy = my + ny * curveAmt;
+  const d = `M ${city.x} ${city.y} Q ${cx} ${cy} ${HUB.x} ${HUB.y}`;
+
+  path.setAttribute('d', d);
+  path.setAttribute('class', `connection ${normalized}`);
+  connLayer.appendChild(path);
+  setTimeout(() => path.remove(), 1800);
+
+  const particle = svgEl('circle');
+  particle.setAttribute('r', normalized === 'high' ? 3 : 2.2);
+  particle.setAttribute('class', `data-particle ${normalized}`);
+  connLayer.appendChild(particle);
+
+  const duration = 820 + Math.random() * 260;
+  const start = performance.now();
+
+  function animate(now) {
+    const t = Math.min(1, (now - start) / duration);
+    if (t >= 1) {
+      particle.remove();
+      triggerHubBurst();
+      actionCounter += normalized === 'high' ? 2 : 1;
+      document.getElementById('action-count').textContent = actionCounter.toLocaleString();
+      return;
+    }
+
+    const eased = 1 - Math.pow(1 - t, 2.25);
+    const px = (1 - eased) * (1 - eased) * city.x + 2 * (1 - eased) * eased * cx + eased * eased * HUB.x;
+    const py = (1 - eased) * (1 - eased) * city.y + 2 * (1 - eased) * eased * cy + eased * eased * HUB.y;
+    particle.setAttribute('cx', px);
+    particle.setAttribute('cy', py);
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function triggerHubBurst() {
+  const layer = document.getElementById('hub-bursts');
+  const burst = svgEl('circle');
+  burst.setAttribute('cx', HUB.x);
+  burst.setAttribute('cy', HUB.y);
+  burst.setAttribute('r', 14);
+  burst.setAttribute('class', 'hub-burst');
+  layer.appendChild(burst);
+  setTimeout(() => burst.remove(), 1000);
+}
+
+function spawnAmbient() {
+  const c = document.getElementById('ambient');
+  const dot = document.createElement('div');
+  dot.className = 'dot';
+  dot.style.left = `${Math.random() * 100}vw`;
+  dot.style.animationDuration = `${10 + Math.random() * 15}s`;
+  const colors = ['#14ffc4', '#a855f7', '#00d9ff', '#fbbf24'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  dot.style.background = color;
+  dot.style.color = color;
+  c.appendChild(dot);
+  setTimeout(() => dot.remove(), 25000);
+}
+
+function formatTime(d = new Date()) {
+  const pad = n => n.toString().padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function addFeedItem(item) {
+  const feed = document.getElementById('feed');
+  const el = document.createElement('div');
+  el.className = `feed-item sev-${item.sev}`;
+  el.innerHTML = `
+    <div class="feed-head">
+      <span class="feed-tag">${item.tag}</span>
+      <span class="feed-city">${item.city}</span>
+      <span class="feed-time">${formatTime()}</span>
+    </div>
+    <div class="feed-text">${item.text}</div>
+  `;
+  feed.insertBefore(el, feed.firstChild);
+
+  while (feed.children.length > 8) {
+    const last = feed.lastChild;
+    last.style.opacity = '0';
+    setTimeout(() => last.remove(), 350);
+    break;
+  }
+
+  triggerSignal(item.city, item.sev);
+}
+
+function formatValue(v, prec) {
+  if (prec === 0) return Math.round(v).toLocaleString();
+  return v.toLocaleString('en-US', {
+    minimumFractionDigits: prec,
+    maximumFractionDigits: prec
+  });
+}
+
+function drawPositions() {
+  const el = document.getElementById('positions');
+  el.innerHTML = POSITIONS.map(p => `
+    <div class="position">
+      <div class="pos-name">${p.name}</div>
+      <div class="pos-value" id="posv-${p.id}">${formatValue(p.value, p.prec)}</div>
+      <div class="pos-delta" id="posd-${p.id}">+0.00%</div>
+    </div>
+  `).join('');
+}
+
+function updatePositions() {
+  POSITIONS.forEach(p => {
+    const change = (Math.random() - 0.5) * 0.003;
+    p.value = p.value * (1 + change);
+    p.value = p.value * 0.995 + p.base * 0.005;
+    const deltaPct = ((p.value - p.base) / p.base) * 100;
+
+    const valEl = document.getElementById(`posv-${p.id}`);
+    const delEl = document.getElementById(`posd-${p.id}`);
+    if (!valEl || !delEl) return;
+
+    valEl.textContent = formatValue(p.value, p.prec);
+    delEl.textContent = `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(2)}%`;
+    delEl.className = `pos-delta ${deltaPct >= 0 ? 'up' : 'down'}`;
+
+    valEl.className = 'pos-value';
+    void valEl.offsetWidth;
+    valEl.classList.add(change >= 0 ? 'flash-up' : 'flash-down');
+  });
+}
+
+function drawHedges() {
+  const el = document.getElementById('hedges');
+  el.innerHTML = HEDGES.map((h, i) => `
+    <div class="hedge">
+      <div class="hedge-head">
+        <span>${h.name}</span>
+        <span id="hedgev-${i}">${h.cover.toFixed(1)}%</span>
+      </div>
+      <div class="hedge-bar">
+        <div class="hedge-fill" id="hedgef-${i}" style="width:${h.cover}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateHedges() {
+  let total = 0;
+
+  HEDGES.forEach((h, i) => {
+    h.cover = Math.max(45, Math.min(98, h.cover + (Math.random() - 0.5) * 4));
+    total += h.cover;
+
+    const v = document.getElementById(`hedgev-${i}`);
+    const f = document.getElementById(`hedgef-${i}`);
+    if (v) v.textContent = `${h.cover.toFixed(1)}%`;
+    if (f) f.style.width = `${h.cover}%`;
+  });
+
+  const avg = total / HEDGES.length;
+  document.getElementById('coverage-value').innerHTML = `${avg.toFixed(1)}<span class="unit">%</span>`;
+}
+
+function addWarning(text) {
+  const el = document.getElementById('warnings');
+  const w = document.createElement('div');
+  w.className = 'warning';
+  w.innerHTML = `
+    <span class="warn-icon">▲</span>
+    <span class="warn-text">${text}</span>
+    <span class="warn-time">${formatTime()}</span>
+  `;
+  el.insertBefore(w, el.firstChild);
+
+  while (el.children.length > 3) {
+    el.removeChild(el.lastChild);
+  }
+
+  warnCounter++;
+  document.getElementById('warn-count').textContent = `${warnCounter} today`;
+
+  const banner = document.getElementById('warning-banner');
+  document.getElementById('warning-text').textContent = text;
+  banner.classList.add('active');
+  setTimeout(() => banner.classList.remove('active'), 3200);
+}
+
+function drawTicker() {
+  const el = document.getElementById('ticker');
+  const arrow = d => d === 'up' ? '▲' : d === 'down' ? '▼' : '—';
+  const item = t => `
+    <span class="tick-item">
+      <span>${t.k}</span>
+      <span>${t.v}</span>
+      <span class="${t.d}">${arrow(t.d)}</span>
+      <span class="sep">◆</span>
+    </span>
+  `;
+  el.innerHTML = TICKER_ITEMS.map(item).join('') + TICKER_ITEMS.map(item).join('');
+}
+
+function updateMeta() {
+  const eps = 11800 + Math.floor(Math.random() * 4500);
+  document.getElementById('eps-value').textContent = eps.toLocaleString();
+
+  const latency = (2.0 + Math.random() * 0.8).toFixed(1);
+  document.getElementById('latency-value').innerHTML = `${latency}<span class="unit">ms</span>`;
+
+  const agents = 1235 + Math.floor(Math.random() * 30);
+  document.getElementById('agent-count').textContent = agents.toLocaleString();
+}
+
+function tickSignalCounter() {
+  document.getElementById('signal-count').textContent = `${signalsThisSecond} / sec`;
+  signalsThisSecond = 0;
+}
+
+function drawFlowSpark(cityA, cityB) {
+  const layer = document.getElementById('connections');
+  const a = cityA;
+  const b = cityB;
+
+  const particle = svgEl('circle');
+  particle.setAttribute('r', 1.9);
+  particle.setAttribute('class', 'data-particle low');
+  layer.appendChild(particle);
+
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+  const nx = -dy / len;
+  const ny = dx / len;
+  const curve = Math.min(16, len * 0.08) * (Math.random() > 0.5 ? 1 : -1);
+  const cx = mx + nx * curve;
+  const cy = my + ny * curve;
+
+  const duration = 1000 + Math.random() * 500;
+  const start = performance.now();
+
+  function animate(now) {
+    const t = Math.min(1, (now - start) / duration);
+    if (t >= 1) {
+      particle.remove();
+      return;
+    }
+    const eased = t;
+    const px = (1 - eased) * (1 - eased) * a.x + 2 * (1 - eased) * eased * cx + eased * eased * b.x;
+    const py = (1 - eased) * (1 - eased) * a.y + 2 * (1 - eased) * eased * cy + eased * eased * b.y;
+    particle.setAttribute('cx', px);
+    particle.setAttribute('cy', py);
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function init() {
+  drawMapDots();
+  drawCities();
+  drawMeshLines();
+  buildClusters();
+  drawPositions();
+  drawHedges();
+  drawTicker();
+
+  let newsIdx = Math.floor(Math.random() * NEWS_ITEMS.length);
+  let warnIdx = 0;
+
+  function feedLoop() {
+    const item = NEWS_ITEMS[newsIdx % NEWS_ITEMS.length];
+    addFeedItem(item);
+    signalsThisSecond++;
+    newsIdx++;
+    setTimeout(feedLoop, 900 + Math.random() * 650);
+  }
+  feedLoop();
+
+  function randomPulseLoop() {
+    const city = CITIES[Math.floor(Math.random() * CITIES.length)];
+    const roll = Math.random();
+    const sev = roll < 0.14 ? 'high' : roll < 0.42 ? 'med' : 'low';
+    triggerSignal(city.id, sev);
+    signalsThisSecond++;
+    setTimeout(randomPulseLoop, 300 + Math.random() * 420);
+  }
+  randomPulseLoop();
+
+  function crossMeshLoop() {
+    const a = CITIES[Math.floor(Math.random() * CITIES.length)];
+    let b = CITIES[Math.floor(Math.random() * CITIES.length)];
+    if (a.id === b.id) b = CITIES[(CITIES.indexOf(a) + 3) % CITIES.length];
+    drawFlowSpark(a, b);
+    setTimeout(crossMeshLoop, 240 + Math.random() * 280);
+  }
+  crossMeshLoop();
+
+  function warnLoop() {
+    addWarning(WARNING_TEXTS[warnIdx % WARNING_TEXTS.length]);
+    warnIdx++;
+    setTimeout(warnLoop, 7600 + Math.random() * 4200);
+  }
+  setTimeout(warnLoop, 3500);
+
+  setInterval(updatePositions, 460);
+  setInterval(updateHedges, 2200);
+  setInterval(updateMeta, 600);
+  updateMeta();
+
+  setInterval(tickSignalCounter, 1000);
+
+  setInterval(() => {
+    const d = new Date();
+    const pad = n => n.toString().padStart(2, '0');
+    const utc = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+    document.querySelector('.map-coords').textContent = `LAT 40.71° N · LON 74.00° W · UTC ${utc}`;
+  }, 1000);
+
+  setInterval(spawnAmbient, 420);
+  for (let i = 0; i < 16; i++) {
+    setTimeout(spawnAmbient, i * 180);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
